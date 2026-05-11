@@ -1,0 +1,21 @@
+:root {
+  --background: #050505;
+  --foreground: #ffffff;
+
+  --card: #111111;
+  --border: #262626;
+  --sidebar: #090909;
+
+  --primary: #facc15;
+  --secondary: #181818;
+  --radius: 0.5rem;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
