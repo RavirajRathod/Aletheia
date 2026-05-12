@@ -137,4 +137,13 @@
   html {
     @apply font-sans;
   }
+
+  /* Hide scrollbar globally */
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
 }

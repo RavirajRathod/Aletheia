@@ -3,6 +3,7 @@ import { Routes, Route, BrowserRouter} from "react-router-dom"
 import AuthLayout from "@/layouts/AuthLayout"
 
 const Login = lazy(() => import("@/pages/Auth/Login"))
+const Signup = lazy(() => import("@/pages/Auth/Signup"))
 
 const AppRoutes = () => {
 
@@ -10,6 +11,10 @@ const AppRoutes = () => {
     { 
       path: "/",
       element: <Login />,
+    },
+    {
+      path: "/signup",
+      element: <Signup />,
     },
   ]
   return (
