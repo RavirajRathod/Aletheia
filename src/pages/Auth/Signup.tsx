@@ -4,39 +4,15 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import * as z from "zod";
+import { signupSchema, type SignupFormData } from "@/utils/validations/auth";
 
-const signupSchema = z
-  .object({
-    fullName: z
-      .string()
-      .min(2, "Name must be at least 2 characters")
-      .max(50, "Name must be 50 characters or fewer")
-      .regex(/^[a-zA-Z\s'-]+$/, "Name can only contain letters, spaces, hyphens, and apostrophes"),
-    username: z
-      .string()
-      .min(3, "Username must be at least 3 characters")
-      .max(20, "Username must be 20 characters or fewer")
-      .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores"),
-    email: z.string().email("Please enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
-
-type SignupFormData = z.infer<typeof signupSchema>;
 
 const Signup = () => {
   const navigate = useNavigate();
@@ -84,6 +60,7 @@ const Signup = () => {
                   {...field}
                   id="fullName"
                   type="text"
+                  maxLength={50}
                   aria-invalid={fieldState.invalid}
                   data-valid={!fieldState.invalid && !!field.value}
                   placeholder="Julian Vane"
@@ -141,13 +118,13 @@ const Signup = () => {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="signup-password">Password</FieldLabel>
-                <Input
+                <PasswordInput
                   {...field}
                   id="signup-password"
-                  type="password"
                   aria-invalid={fieldState.invalid}
                   data-valid={!fieldState.invalid && !!field.value}
                   placeholder="••••••••"
+                  showStrength
                 />
                 <FieldError errors={[fieldState.error]} />
               </Field>
@@ -161,10 +138,9 @@ const Signup = () => {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="confirmPassword">Confirm Password</FieldLabel>
-                <Input
+                <PasswordInput
                   {...field}
                   id="confirmPassword"
-                  type="password"
                   aria-invalid={fieldState.invalid}
                   data-valid={!fieldState.invalid && !!field.value}
                   placeholder="••••••••"

@@ -6,18 +6,13 @@ import {
   FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
-import * as z from "zod";
+import { loginSchema, type LoginFormData } from "@/utils/validations/auth";
 
-const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-type LoginFormData = z.infer<typeof loginSchema>;
 
 const Login = () => {
   const navigate = useNavigate();
@@ -76,10 +71,9 @@ const Login = () => {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="password">Password</FieldLabel>
-                <Input
+                <PasswordInput
                   {...field}
                   id="password"
-                  type="password"
                   aria-invalid={fieldState.invalid}
                   data-valid={!fieldState.invalid && !!field.value}
                   placeholder="••••••••"
@@ -89,6 +83,16 @@ const Login = () => {
             )}
           />
         </FieldGroup>
+
+        {/* Forgot password link */}
+        <div className="text-right">
+          <span
+            onClick={() => navigate("/forgot-password")}
+            className="text-xs text-zinc-400 hover:text-primary transition-colors duration-200 cursor-pointer"
+          >
+            Forgot password?
+          </span>
+        </div>
 
         <Button
           type="submit"
