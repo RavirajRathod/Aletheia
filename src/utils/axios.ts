@@ -1,5 +1,6 @@
 import axios from "axios";
 import { useAuthStore } from "@/features/auth/store";
+import { handleResponseSuccess, handleResponseError } from "./apiMiddleware";
 
 // Create axios instance
 export const api = axios.create({
@@ -32,20 +33,14 @@ api.interceptors.request.use(
 
 
 // Response Interceptor
-api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
+api.interceptors.response.use(handleResponseSuccess, (error) => {
+  // Handle unauthorized
+  if (error.response?.status === 401) {
+    console.log("Unauthorized");
 
-  (error) => {
-    // Handle unauthorized
-    if (error.response?.status === 401) {
-      console.log("Unauthorized");
-
-      // optional logout
-      useAuthStore.getState().logout();
-    }
-
-    return Promise.reject(error);
+    // optional logout
+    useAuthStore.getState().logout();
   }
-);
+
+  return handleResponseError(error);
+});

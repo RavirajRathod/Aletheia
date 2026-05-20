@@ -3,7 +3,6 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -12,6 +11,8 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
 import { loginSchema, type LoginFormData } from "@/utils/validations/auth";
+import { useMutation } from "@tanstack/react-query";
+import { authService } from "@/features/auth/services/auth.service";
 
 
 const Login = () => {
@@ -26,8 +27,16 @@ const Login = () => {
     },
   });
 
+  const loginMutation = useMutation({
+    mutationFn: authService.login,
+    onSuccess: () => {
+      // Successfully logged in, navigate to home
+      navigate("/home");
+    },
+  });
+
   const submitForm = (values: LoginFormData) => {
-    console.log("Form values:", values);
+    loginMutation.mutate(values);
   };
 
   return (
@@ -97,8 +106,9 @@ const Login = () => {
         <Button
           type="submit"
           className="w-full rounded-3xl h-11 text-base font-semibold"
+          disabled={loginMutation.isPending}
         >
-          Sign In
+          {loginMutation.isPending ? "Signing In..." : "Sign In"}
         </Button>
       </form>
 

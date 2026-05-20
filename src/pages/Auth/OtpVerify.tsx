@@ -6,6 +6,8 @@ import { OtpInput } from "@/components/ui/otp-input";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { otpSchema, type OtpFormData } from "@/utils/validations/auth";
+import { useMutation } from "@tanstack/react-query";
+import { authService } from "@/features/auth/services/auth.service";
 
 const OTP_LENGTH = 6;
 
@@ -27,10 +29,25 @@ const OtpVerify = () => {
     return () => clearTimeout(t);
   }, [countdown]);
 
+  const resendOtpMutation = useMutation({
+    mutationFn: authService.forgotPassword,
+  });
+
+  const verifyOtpMutation = useMutation({
+    mutationFn: authService.verifyOtp,
+    onSuccess: () => {
+      // Navigate to reset password page, carry email forward
+      navigate("/reset-password", { state: { email } });
+    },
+    onError: () => {
+      setSubmitted(true);
+    },
+  });
+
   const handleResend = () => {
     setCanResend(false);
     setCountdown(60);
-    console.log("Resending OTP to:", email);
+    resendOtpMutation.mutate({ email });
   };
 
   const [submitted, setSubmitted] = React.useState(false);
@@ -43,10 +60,7 @@ const OtpVerify = () => {
   });
 
   const submitForm = (values: OtpFormData) => {
-    setSubmitted(true);
-    console.log("OTP submitted:", values.otp);
-    // Navigate to reset password page, carry email forward
-    navigate("/reset-password", { state: { email } });
+    verifyOtpMutation.mutate({ email, otp: values.otp });
   };
 
   const otpValue = form.watch("otp");
@@ -142,9 +156,9 @@ const OtpVerify = () => {
         <Button
           type="submit"
           className="w-full rounded-3xl h-11 text-base font-semibold"
-          disabled={otpValue.length < OTP_LENGTH || form.formState.isSubmitting}
+          disabled={otpValue.length < OTP_LENGTH || verifyOtpMutation.isPending || form.formState.isSubmitting}
         >
-          Verify Code
+          {verifyOtpMutation.isPending ? "Verifying..." : "Verify Code"}
         </Button>
       </form>
 

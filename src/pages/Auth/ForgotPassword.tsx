@@ -13,6 +13,8 @@ import {
   forgotPasswordSchema,
   type ForgotPasswordFormData,
 } from "@/utils/validations/auth";
+import { useMutation } from "@tanstack/react-query";
+import { authService } from "@/features/auth/services/auth.service";
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
@@ -24,10 +26,16 @@ const ForgotPassword = () => {
     defaultValues: { email: "" },
   });
 
+  const forgotPasswordMutation = useMutation({
+    mutationFn: authService.forgotPassword,
+    onSuccess: (_, variables) => {
+      // Navigate to OTP page, pass email via state so OTP page can display it
+      navigate("/verify-otp", { state: { email: variables.email } });
+    },
+  });
+
   const submitForm = (values: ForgotPasswordFormData) => {
-    console.log("Forgot password email:", values.email);
-    // Navigate to OTP page, pass email via state so OTP page can display it
-    navigate("/verify-otp", { state: { email: values.email } });
+    forgotPasswordMutation.mutate(values);
   };
 
   return (
@@ -90,9 +98,9 @@ const ForgotPassword = () => {
         <Button
           type="submit"
           className="w-full rounded-3xl h-11 text-base font-semibold"
-          disabled={form.formState.isSubmitting}
+          disabled={forgotPasswordMutation.isPending || form.formState.isSubmitting}
         >
-          Send Reset Code
+          {forgotPasswordMutation.isPending ? "Sending..." : "Send Reset Code"}
         </Button>
       </form>
 

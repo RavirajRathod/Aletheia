@@ -14,6 +14,10 @@ import { useNavigate } from "react-router-dom";
 import { signupSchema, type SignupFormData } from "@/utils/validations/auth";
 
 
+import { useMutation } from "@tanstack/react-query";
+import { authService } from "@/features/auth/services/auth.service";
+import { useDebounce } from "@/hooks/useDebounce";
+
 const Signup = () => {
   const navigate = useNavigate();
   const form = useForm<SignupFormData>({
@@ -29,8 +33,49 @@ const Signup = () => {
     },
   });
 
+  const checkEmailMutation = useMutation({
+    mutationFn: authService.checkEmail,
+    onSuccess: (data) => {
+      if (data.exists) {
+        form.setError("email", {
+          type: "manual",
+          message: "Email already exists",
+        });
+      } else {
+        // clear manual errors if it was previously set as already exists
+        if (form.formState.errors.email?.message === "Email already exists") {
+          form.clearErrors("email");
+        }
+      }
+    },
+  });
+
+  const emailDebounced = useDebounce(async (value: string) => {
+    if (value) {
+      const isValid = await form.trigger("email");
+      if (isValid) {
+        checkEmailMutation.mutate(value);
+      }
+    }
+  }, 500);
+
+  const signupMutation = useMutation({
+    mutationFn: authService.signup,
+    onSuccess: () => {
+      // Successfully created account, navigate to login
+      navigate("/");
+    },
+  });
+
   const submitForm = (values: SignupFormData) => {
-    console.log("Signup values:", values);
+    // Exclude confirmPassword from the request payload
+    const signupData = {
+      fullName: values.fullName,
+      username: values.username,
+      email: values.email,
+      password: values.password,
+    };
+    signupMutation.mutate(signupData);
   };
 
   return (
@@ -102,10 +147,24 @@ const Signup = () => {
                     id="signup-email"
                     type="email"
                     aria-invalid={fieldState.invalid}
-                    data-valid={!fieldState.invalid && !!field.value}
+                    data-valid={!fieldState.invalid && !!field.value && !checkEmailMutation.isPending}
                     placeholder="you@example.com"
+                    onChange={(e) => {
+                      field.onChange(e);
+                      if (fieldState.error?.message === "Email already exists") {
+                        form.clearErrors("email");
+                      }
+                      emailDebounced(e.target.value);
+                    }}
+                    onBlur={() => {
+                      field.onBlur();
+                    }}
                   />
-                  <FieldError errors={[fieldState.error]} />
+                  {checkEmailMutation.isPending ? (
+                    <span className="text-[0.8rem] text-zinc-400 mt-1 block">Checking...</span>
+                  ) : (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
                 </Field>
               )}
             />
@@ -154,8 +213,9 @@ const Signup = () => {
         <Button
           type="submit"
           className="w-full rounded-3xl h-11 text-base font-semibold"
+          disabled={signupMutation.isPending || checkEmailMutation.isPending}
         >
-          Create Account
+          {signupMutation.isPending ? "Creating Account..." : "Create Account"}
         </Button>
       </form>
 

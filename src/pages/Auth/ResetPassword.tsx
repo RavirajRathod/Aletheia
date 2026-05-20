@@ -14,6 +14,9 @@ import {
   resetPasswordSchema,
   type ResetPasswordFormData,
 } from "@/utils/validations/auth";
+import { useMutation } from "@tanstack/react-query";
+import { authService } from "@/features/auth/services/auth.service";
+import { useAuthStore } from "@/features/auth/store";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
@@ -28,11 +31,18 @@ const ResetPassword = () => {
       confirmPassword: "",
     },
   });
+  const resetPasswordMutation = useMutation({
+    mutationFn: authService.changePassword,
+    onSuccess: () => {
+      setSuccess(true);
+      // Clear auth tokens since password reset was successful
+      useAuthStore.getState().logout();
+      setTimeout(() => navigate("/"), 2000);
+    },
+  });
 
-  const submitForm = (_values: ResetPasswordFormData) => {
-    // TODO: call API to reset password
-    setSuccess(true);
-    setTimeout(() => navigate("/"), 2000);
+  const submitForm = (values: ResetPasswordFormData) => {
+    resetPasswordMutation.mutate({ newPassword: values.newPassword });
   };
 
   return (
@@ -157,9 +167,9 @@ const ResetPassword = () => {
           <Button
             type="submit"
             className="w-full rounded-3xl h-11 text-base font-semibold"
-            disabled={form.formState.isSubmitting}
+            disabled={resetPasswordMutation.isPending || form.formState.isSubmitting}
           >
-            Reset Password
+            {resetPasswordMutation.isPending ? "Resetting..." : "Reset Password"}
           </Button>
         </form>
       )}
