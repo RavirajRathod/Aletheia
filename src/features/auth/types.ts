@@ -21,7 +21,7 @@ export interface CheckEmailResponse {
 }
 
 export interface SignupRequest {
-  fullName: string;
+  name: string;
   username: string;
   email: string;
   password: string;
@@ -73,6 +73,11 @@ export interface ChangePasswordRequest {
 }
 
 export interface ChangePasswordResponse {
+  success: boolean;
+  message: string;
+}
+
+export interface LogoutResponse {
   success: boolean;
   message: string;
 }

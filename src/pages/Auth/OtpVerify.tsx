@@ -8,13 +8,18 @@ import { FieldError } from "@/components/ui/field";
 import { otpSchema, type OtpFormData } from "@/utils/validations/auth";
 import { useMutation } from "@tanstack/react-query";
 import { authService } from "@/features/auth/services/auth.service";
+import type { SignupRequest } from "@/features/auth/types";
 
 const OTP_LENGTH = 6;
 
 const OtpVerify = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const email: string = (location.state as { email?: string })?.email ?? "";
+
+  const state = location.state as { email?: string; flow?: string; signupData?: SignupRequest } | null;
+  const email = state?.email ?? "";
+  const flow = state?.flow ?? "forgot-password";
+  const signupData = state?.signupData;
 
   // Resend countdown
   const [countdown, setCountdown] = React.useState(60);
@@ -29,11 +34,45 @@ const OtpVerify = () => {
     return () => clearTimeout(t);
   }, [countdown]);
 
-  const resendOtpMutation = useMutation({
+  const resendForgotPasswordMutation = useMutation({
     mutationFn: authService.forgotPassword,
   });
 
-  const verifyOtpMutation = useMutation({
+  const resendSignupOtpMutation = useMutation({
+    mutationFn: authService.sendSignupOtp,
+  });
+
+  const handleResend = () => {
+    setCanResend(false);
+    setCountdown(60);
+    if (flow === "signup") {
+      resendSignupOtpMutation.mutate({ email });
+    } else {
+      resendForgotPasswordMutation.mutate({ email });
+    }
+  };
+
+  const signupMutation = useMutation({
+    mutationFn: authService.signup,
+    onSuccess: () => {
+      // Successfully created account and logged in (via response interceptor), navigate to home
+      navigate("/home");
+    },
+  });
+
+  const verifySignupOtpMutation = useMutation({
+    mutationFn: authService.verifySignupOtp,
+    onSuccess: () => {
+      if (signupData) {
+        signupMutation.mutate(signupData);
+      }
+    },
+    onError: () => {
+      setSubmitted(true);
+    },
+  });
+
+  const verifyForgotPasswordOtpMutation = useMutation({
     mutationFn: authService.verifyOtp,
     onSuccess: () => {
       // Navigate to reset password page, carry email forward
@@ -43,12 +82,6 @@ const OtpVerify = () => {
       setSubmitted(true);
     },
   });
-
-  const handleResend = () => {
-    setCanResend(false);
-    setCountdown(60);
-    resendOtpMutation.mutate({ email });
-  };
 
   const [submitted, setSubmitted] = React.useState(false);
 
@@ -60,10 +93,19 @@ const OtpVerify = () => {
   });
 
   const submitForm = (values: OtpFormData) => {
-    verifyOtpMutation.mutate({ email, otp: values.otp });
+    if (flow === "signup") {
+      verifySignupOtpMutation.mutate({ email, otp: values.otp });
+    } else {
+      verifyForgotPasswordOtpMutation.mutate({ email, otp: values.otp });
+    }
   };
 
   const otpValue = form.watch("otp");
+
+  const isPending =
+    verifyForgotPasswordOtpMutation.isPending ||
+    verifySignupOtpMutation.isPending ||
+    signupMutation.isPending;
 
   return (
     <div className="flex flex-col items-center text-center space-y-6 w-full max-w-sm mx-auto">
@@ -156,9 +198,13 @@ const OtpVerify = () => {
         <Button
           type="submit"
           className="w-full rounded-3xl h-11 text-base font-semibold"
-          disabled={otpValue.length < OTP_LENGTH || verifyOtpMutation.isPending || form.formState.isSubmitting}
+          disabled={otpValue.length < OTP_LENGTH || isPending || form.formState.isSubmitting}
         >
-          {verifyOtpMutation.isPending ? "Verifying..." : "Verify Code"}
+          {signupMutation.isPending
+            ? "Creating Account..."
+            : isPending
+            ? "Verifying..."
+            : "Verify Code"}
         </Button>
       </form>
 
@@ -175,7 +221,7 @@ const OtpVerify = () => {
           </button>
         ) : (
           <span className="text-zinc-500">
-            Resend in{" "}
+             Resend in{" "}
             <span className="text-white tabular-nums font-medium">
               0:{String(countdown).padStart(2, "0")}
             </span>
@@ -186,7 +232,7 @@ const OtpVerify = () => {
       {/* Back */}
       <button
         type="button"
-        onClick={() => navigate("/forgot-password")}
+        onClick={() => navigate(flow === "signup" ? "/signup" : "/forgot-password")}
         className="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white transition-colors duration-200 group"
       >
         <svg

@@ -4,7 +4,7 @@ import { useAuthStore } from "@/features/auth/store";
 
 export const handleResponseSuccess = (response: AxiosResponse) => {
   // Automatically setup data in auth state on successful login/signup/otp-verify with token/user
-  const token = response.data && (response.data.token || response.data.accessToken);
+  const token = response.data && (response.data.token || response.data.accessToken || response.data.user?.accessToken);
   if (response.data && token && response.data.user) {
     useAuthStore.getState().setAuth(response.data.user, token);
   }

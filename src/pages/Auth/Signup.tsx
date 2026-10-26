@@ -59,23 +59,32 @@ const Signup = () => {
     }
   }, 500);
 
-  const signupMutation = useMutation({
-    mutationFn: authService.signup,
-    onSuccess: () => {
-      // Successfully created account, navigate to login
-      navigate("/");
-    },
+  const sendOtpMutation = useMutation({
+    mutationFn: authService.sendSignupOtp,
   });
 
   const submitForm = (values: SignupFormData) => {
     // Exclude confirmPassword from the request payload
     const signupData = {
-      fullName: values.fullName,
+      name: values.fullName,
       username: values.username,
       email: values.email,
       password: values.password,
     };
-    signupMutation.mutate(signupData);
+    sendOtpMutation.mutate(
+      { email: values.email },
+      {
+        onSuccess: () => {
+          navigate("/verify-otp", {
+            state: {
+              email: values.email,
+              flow: "signup",
+              signupData,
+            },
+          });
+        },
+      }
+    );
   };
 
   return (
@@ -213,9 +222,9 @@ const Signup = () => {
         <Button
           type="submit"
           className="w-full rounded-3xl h-11 text-base font-semibold"
-          disabled={signupMutation.isPending || checkEmailMutation.isPending}
+          disabled={sendOtpMutation.isPending || checkEmailMutation.isPending}
         >
-          {signupMutation.isPending ? "Creating Account..." : "Create Account"}
+          {sendOtpMutation.isPending ? "Sending OTP..." : "Create Account"}
         </Button>
       </form>
 

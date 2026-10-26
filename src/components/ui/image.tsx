@@ -41,6 +41,14 @@ const Image = React.forwardRef<HTMLImageElement, ImageProps>(
     const [loaded, setLoaded] = React.useState(false);
     const [errored, setErrored] = React.useState(false);
 
+    const isSvgString = typeof src === "string" && src.trim().startsWith("<svg");
+
+    React.useEffect(() => {
+      if (isSvgString) {
+        setLoaded(true);
+      }
+    }, [isSvgString]);
+
     const handleLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
       setLoaded(true);
       onLoad?.(e);
@@ -68,7 +76,7 @@ const Image = React.forwardRef<HTMLImageElement, ImageProps>(
     return (
       <div
         data-slot="image-wrapper"
-        className={cn("inline-block", wrapperClassName)}
+        className={cn("block w-full h-full", wrapperClassName)}
         style={wrapperStyle}
       >
         {/* Skeleton shimmer */}
@@ -103,25 +111,36 @@ const Image = React.forwardRef<HTMLImageElement, ImageProps>(
           </div>
         )}
 
-        {/* Actual image */}
-        {!errored && (
-          <img
-            {...props}
-            ref={ref}
-            src={src}
-            alt={alt}
-            onLoad={handleLoad}
-            onError={handleError}
-            className={cn(
-              "block w-full h-full transition-opacity duration-500",
-              loaded ? "opacity-100" : "opacity-0",
-              className
-            )}
+        {/* Actual image / SVG content */}
+        {isSvgString ? (
+          <div
+            className={cn("block w-full h-full [&>svg]:w-full [&>svg]:h-full [&>svg]:block [&>svg]:object-[var(--object-fit)]", className)}
             style={{
-              objectFit,
+              "--object-fit": objectFit,
               ...style,
-            }}
+            } as React.CSSProperties}
+            dangerouslySetInnerHTML={{ __html: src }}
           />
+        ) : (
+          !errored && (
+            <img
+              {...props}
+              ref={ref}
+              src={src}
+              alt={alt}
+              onLoad={handleLoad}
+              onError={handleError}
+              className={cn(
+                "block w-full h-full transition-opacity duration-500",
+                loaded ? "opacity-100" : "opacity-0",
+                className
+              )}
+              style={{
+                objectFit,
+                ...style,
+              }}
+            />
+          )
         )}
       </div>
     );

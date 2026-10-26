@@ -8,21 +8,40 @@ import {
   LogOut,
   Pencil,
   Menu,
+  Settings,
 } from "lucide-react";
+import { useAuthStore } from "@/features/auth/store";
+import { authService } from "@/features/auth/services/auth.service";
 
 // ─── Nav items ──────────────────────────────────────────────────────────────
 
 const navItems = [
-  { label: "Dashboard", href: "/home",          icon: <LayoutDashboard size={18} /> },
-  { label: "Archive",   href: "/archive",  icon: <Package size={18} /> },
-  { label: "Explore",   href: "/explore",  icon: <Search size={18} /> },
-  { label: "Profile",   href: "/profile",  icon: <User size={18} /> },
+  { label: "Dashboard", href: "/home",      icon: <LayoutDashboard size={18} /> },
+  { label: "Archive",   href: "/archive",   icon: <Package size={18} /> },
+  { label: "Explore",   href: "/explore",   icon: <Search size={18} /> },
+  { label: "Profile",   href: "/profile",   icon: <User size={18} /> },
+  { label: "Settings",  href: "/settings",  icon: <Settings size={18} /> },
 ];
 
 // ─── Sidebar ────────────────────────────────────────────────────────────────
 
 const Sidebar = ({ onClose }: { onClose?: () => void }) => {
   const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
+  const user = useAuthStore((state) => state.user);
+
+  const handleLogout = async () => {
+    try {
+      await authService.logoutUser();
+    } catch (error) {
+      console.error("Failed to log out from server:", error);
+    } finally {
+      // Clear the local state and redirect the user
+      logout();
+      if (onClose) onClose();
+      navigate("/");
+    }
+  };
 
   return (
     <aside className="flex flex-col h-full bg-card border-r border-border w-64 shrink-0">
@@ -57,13 +76,38 @@ const Sidebar = ({ onClose }: { onClose?: () => void }) => {
         ))}
       </nav>
 
-      {/* Sign out */}
-      <div className="px-3 pb-5 border-t border-border pt-4">
-        <button
-          onClick={() => navigate("/")}
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 w-full"
+      {/* User Quick Profile & Sign out */}
+      <div className="px-3 pb-5 border-t border-border pt-4 space-y-2">
+        <NavLink
+          to="/profile"
+          onClick={onClose}
+          className={({ isActive }) =>
+            [
+              "flex items-center gap-3 p-2 rounded-xl transition-all duration-200 group",
+              isActive
+                ? "bg-primary/15 border border-primary/20"
+                : "hover:bg-zinc-800/60 border border-transparent",
+            ].join(" ")
+          }
         >
-          <LogOut size={18} />
+          <div className="w-9 h-9 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-xs text-white uppercase shrink-0 overflow-hidden">
+            {user?.name?.slice(0, 2) || "U"}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-white truncate group-hover:text-primary transition-colors">
+              {user?.name || "My Account"}
+            </p>
+            <p className="text-[11px] text-zinc-400 truncate">
+              @{user?.username || "profile"}
+            </p>
+          </div>
+        </NavLink>
+
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200 w-full"
+        >
+          <LogOut size={16} />
           Sign Out
         </button>
       </div>

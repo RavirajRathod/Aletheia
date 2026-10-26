@@ -1,23 +1,13 @@
 export const themes = {
   dark: {
-    background: "#1C1B1B",
+    background: "#050505",
     foreground: "#ffffff",
 
     card: "#111111",
-    border: "#222222",
+    border: "#262626",
+    sidebar: "#090909",
 
     primary: "#facc15",
     secondary: "#181818",
-  },
-
-  light: {
-    background: "#ffffff",
-    foreground: "#111111",
-
-    card: "#f5f5f5",
-    border: "#dddddd",
-
-    primary: "#eab308",
-    secondary: "#f1f1f1",
   },
 };

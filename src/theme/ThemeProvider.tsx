@@ -1,27 +1,17 @@
 import { useEffect } from "react";
-import { useThemeStore } from "./theme-store"
 import { themes } from "./themes";
 
-export default function ThemeProvider({children}: {children: React.ReactNode}) {
+export default function ThemeProvider({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("dark");
+    root.classList.remove("light");
 
-    const theme = useThemeStore(state => state.theme);
+    const currentTheme = themes.dark;
+    Object.entries(currentTheme).forEach(([key, value]) => {
+      root.style.setProperty(`--${key}`, value);
+    });
+  }, []);
 
-    useEffect (()=>{
-        const root = document.documentElement;
-
-        const currentTheme = themes[theme];
-
-        Object.entries(currentTheme).forEach(([key, value]) => {
-            root.style.setProperty(`--${key}`, value);
-        })
-        
-    },[theme])
-
-
-
-    return (
-        <div>
-            {children}
-        </div>
-    )
+  return <div>{children}</div>;
 }

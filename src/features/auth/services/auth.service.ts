@@ -11,6 +11,7 @@ import type {
   VerifyOtpResponse,
   ChangePasswordRequest,
   ChangePasswordResponse,
+  LogoutResponse,
 } from "../types";
 
 export const authService = {
@@ -30,15 +31,41 @@ export const authService = {
     return response.data;
   },
   forgotPassword: async (data: ForgotPasswordRequest) => {
-    const response = await api.post<ForgotPasswordResponse>("/auth/forgot-password", data);
+    const response = await api.post<ForgotPasswordResponse>("/auth/send-otp", { ...data, type: "forgot-password" });
     return response.data;
   },
   verifyOtp: async (data: VerifyOtpRequest) => {
-    const response = await api.post<VerifyOtpResponse>("/auth/verify-otp", data);
+    const response = await api.post<VerifyOtpResponse>("/auth/verify-otp", { ...data, type: "forgot-password" });
     return response.data;
   },
   changePassword: async (data: ChangePasswordRequest) => {
     const response = await api.post<ChangePasswordResponse>("/auth/change-password", data);
+    return response.data;
+  },
+  logoutUser: async () => {
+    const response = await api.post<LogoutResponse>("/auth/logout");
+    return response.data;
+  },
+  sendSignupOtp: async (data: ForgotPasswordRequest) => {
+    const response = await api.post<ForgotPasswordResponse>("/auth/send-otp", { ...data, type: "signup" });
+    return response.data;
+  },
+  verifySignupOtp: async (data: VerifyOtpRequest) => {
+    const response = await api.post<{ success: boolean; message: string }>("/auth/verify-otp", { ...data, type: "signup" });
+    return response.data;
+  },
+
+  // Settings password reset (authenticated user)
+  sendSettingsResetOtp: async () => {
+    const response = await api.post<{ success: boolean; message: string }>("/auth/settings/send-reset-otp");
+    return response.data;
+  },
+  verifySettingsResetOtp: async (otp: string) => {
+    const response = await api.post<{ success: boolean; message: string }>("/auth/settings/verify-reset-otp", { otp });
+    return response.data;
+  },
+  resetPassword: async (newPassword: string) => {
+    const response = await api.post<ChangePasswordResponse>("/auth/change-password", { newPassword });
     return response.data;
   },
 };
